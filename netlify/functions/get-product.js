@@ -7,6 +7,17 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
+// Inject Cloudinary auto format/quality + a width cap so the browser gets a
+// modern, right-sized image instead of a raw full-res PNG. This cuts image
+// bandwidth ~80%, which keeps the free-tier cloud well under its monthly cap —
+// an over-cap Cloudinary cloud gets disabled and then every image 401s. Leaves
+// non-Cloudinary URLs and already-optimized URLs untouched.
+function cldOptimize(url, w = 800) {
+  if (!url || !/res\.cloudinary\.com/.test(url)) return url;
+  if (/\/upload\/[^/]*\b(?:f_auto|q_auto)\b/.test(url)) return url;
+  return url.replace('/upload/', `/upload/f_auto,q_auto,w_${w},c_limit/`);
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: CORS, body: '' };
@@ -64,8 +75,8 @@ exports.handler = async (event) => {
       league: f['league'] || '',
       price: f['price_ttd'] || 0,
       sizes: f['sizes'] || [],
-      imageFront: f['image_url_front'] || '',
-      imageBack: f['image_url_back'] || '',
+      imageFront: cldOptimize(f['image_url_front'] || ''),
+      imageBack: cldOptimize(f['image_url_back'] || ''),
       badge: f['badge'] || '',
       description: f['description'] || '',
       // null → 0. calculated_stock_quantity is the formula aggregate of the

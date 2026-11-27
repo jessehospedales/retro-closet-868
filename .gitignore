@@ -2,3 +2,7 @@
 .env.local
 node_modules/
 .netlify/
+
+# One-off image migration: don't commit downloaded jersey originals
+_migration/originals/
+.vercel/
