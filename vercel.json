@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/sync-loyverse", "schedule": "0 9 * * *" }]
+}

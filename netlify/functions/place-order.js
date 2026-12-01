@@ -476,6 +476,11 @@ exports.handler = async (event) => {
           Delivery: reservedDelivery,
           Total: recordedTotal,
           Status: 'New',
+          // Machine-readable lines so the Loyverse sync can hold back stock for
+          // website orders that haven't been entered in Loyverse yet.
+          Lines: JSON.stringify(
+            results.filter((r) => r.ok).map((r) => ({ id: r.id, size: r.size || '', qty: r.requested })),
+          ),
         },
         AbortSignal.timeout(ORDER_WRITE_TIMEOUT_MS),
       );

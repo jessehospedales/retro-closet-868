@@ -47,7 +47,11 @@ export default async (request, context) => {
       name: f['Name'] || '',
       price: f['price_ttd'] || 0,
       inStock: f['in_stock'] || false,
-      imageFront: f['image_url_front'] || '',
+      imageFront:
+        f['image_url_front'] ||
+        (f['image_front_file'] && f['image_front_file'][0]
+          ? (f['image_front_file'][0].thumbnails?.large?.url || f['image_front_file'][0].url)
+          : ''),
       description: f['description'] || '',
       stockQuantity:
         typeof f['stock_quantity'] === 'number' ? f['stock_quantity'] : 0,

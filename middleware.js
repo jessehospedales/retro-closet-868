@@ -46,7 +46,11 @@ export default async function middleware(request) {
     product = {
       name: f['Name'] || '',
       price: f['price_ttd'] || 0,
-      imageFront: f['image_url_front'] || '',
+      imageFront:
+        f['image_url_front'] ||
+        (f['image_front_file'] && f['image_front_file'][0]
+          ? (f['image_front_file'][0].thumbnails?.large?.url || f['image_front_file'][0].url)
+          : ''),
       description: f['description'] || '',
       stockQuantity:
         typeof f['calculated_stock_quantity'] === 'number' ? f['calculated_stock_quantity'] : 0,
