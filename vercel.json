@@ -1,3 +1,7 @@
 {
-  "crons": [{ "path": "/api/sync-loyverse", "schedule": "0 9 * * *" }]
+  "crons": [{ "path": "/api/sync-loyverse", "schedule": "0 9 * * *" }],
+  "functions": {
+    "api/import-artlist.js": { "includeFiles": "data/**", "maxDuration": 60 },
+    "api/sync-loyverse.js": { "maxDuration": 60 }
+  }
 }
