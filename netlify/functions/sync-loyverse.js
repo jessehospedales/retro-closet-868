@@ -234,7 +234,7 @@ exports.handler = async (event) => {
       updated: updates.length,
       created: creates.length,
       updates: updates.map((u) => ({ name: u.name, ...u.fields })),
-      createdNames: creates.map((c) => c.fields.Name),
+      created_items: creates.map((c) => [c.fields.loyverse_item_id, c.fields.Name, c.fields.stock_quantity]),
     });
   } catch (err) {
     console.error('[sync-loyverse]', err);
