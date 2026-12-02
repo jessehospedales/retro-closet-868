@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { planSync, sizeKey } = require('../netlify/functions/sync-loyverse');
+const { planSync, sizeKey, isWebhookCall } = require('../netlify/functions/sync-loyverse');
+
+test('isWebhookCall tells Loyverse webhooks apart from cron/manual runs', () => {
+  const hook = JSON.stringify({ merchant_id: 'm1', type: 'inventory_levels.update', inventory_levels: [] });
+  assert.equal(isWebhookCall({ httpMethod: 'POST', body: hook }), true);
+  assert.equal(isWebhookCall({ httpMethod: 'GET', body: '' }), false); // Vercel cron
+  assert.equal(isWebhookCall({ httpMethod: 'POST', body: '' }), false);
+  assert.equal(isWebhookCall({ httpMethod: 'POST', body: 'not json' }), false);
+});
 
 test('sizeKey maps Loyverse size names and ignores kids sizes', () => {
   assert.equal(sizeKey('small'), 's');

@@ -186,7 +186,26 @@ function planSync({ items, inventory, products, orders, defaultPrice }) {
   return { updates, creates };
 }
 
+// True when Loyverse called us (POST with a webhook payload), not cron/manual.
+function isWebhookCall(event) {
+  if ((event.httpMethod || '').toUpperCase() !== 'POST' || !event.body) return false;
+  try {
+    const b = JSON.parse(event.body);
+    return Boolean(b && (b.type || b.inventory_levels || b.merchant_id));
+  } catch {
+    return false;
+  }
+}
+
 async function registerWebhook(token, selfUrl) {
+  // Don't create a second copy if this URL is already registered.
+  const list = await fetch(`${LOYVERSE}/webhooks`, { headers: { Authorization: `Bearer ${token}` } });
+  if (list.ok) {
+    const existing = ((await list.json()).webhooks || []).find(
+      (w) => w.url === selfUrl && w.type === 'inventory_levels.update'
+    );
+    if (existing) return { status: 200, alreadyRegistered: true, body: existing };
+  }
   const res = await fetch(`${LOYVERSE}/webhooks`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, ...JSON_HEADERS },
@@ -221,7 +240,14 @@ exports.handler = async (event) => {
     ]);
 
     const defaultPrice = Number(process.env.DEFAULT_PRICE_TTD) || 299;
-    const { updates, creates } = planSync({ items, inventory, products, orders, defaultPrice });
+    const plan = planSync({ items, inventory, products, orders, defaultPrice });
+    const { updates } = plan;
+    // A Loyverse webhook call (POST with a webhook body) only updates stock.
+    // Several stock changes can arrive at once and run in parallel; if each
+    // one created rows for new Loyverse items, the same kit could be added
+    // twice. New kits are created by the daily cron / manual runs instead.
+    const fromWebhook = isWebhookCall(event);
+    const creates = fromWebhook ? [] : plan.creates;
 
     if (!dry) {
       await airtableWrite('PATCH', updates.map(({ id, fields }) => ({ id, fields })), apiKey);
@@ -230,6 +256,7 @@ exports.handler = async (event) => {
 
     return reply(200, {
       dry,
+      source: fromWebhook ? 'webhook' : 'manual/cron',
       loyverseItems: items.length,
       updated: updates.length,
       created: creates.length,
@@ -244,3 +271,4 @@ exports.handler = async (event) => {
 
 exports.planSync = planSync;
 exports.sizeKey = sizeKey;
+exports.isWebhookCall = isWebhookCall;
